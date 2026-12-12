@@ -1,1 +1,350 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#e9005b">
+<title>HANDWORD</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f5f6fa;
+  color:#202235;
+}
+header{
+  background:#e9005b;
+  color:white;
+  padding:28px 20px;
+  text-align:center;
+}
+header h1{
+  font-size:38px;
+  margin:0;
+  letter-spacing:2px;
+}
+header p{margin:8px 0 0}
+main{
+  max-width:650px;
+  margin:25px auto;
+  padding:0 16px;
+}
+.panel{
+  background:white;
+  border-radius:18px;
+  padding:22px;
+  margin-bottom:18px;
+  box-shadow:0 4px 16px #0000000c;
+}
+h2{margin-top:0;font-size:21px}
+button{
+  border:0;
+  border-radius:10px;
+  padding:14px 18px;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.primary{
+  background:#e9005b;
+  color:white;
+}
+.secondary{
+  background:#07548a;
+  color:white;
+}
+input{
+  width:100%;
+  padding:14px;
+  border:1px solid #d5d8e0;
+  border-radius:10px;
+  font-size:16px;
+  margin:8px 0 14px;
+}
+video{
+  width:100%;
+  max-height:350px;
+  background:#151515;
+  border-radius:12px;
+  margin-top:12px;
+}
+.hidden{display:none}
+.result{
+  margin-top:15px;
+  padding:15px;
+  border-radius:10px;
+  background:#fff0f5;
+  line-height:1.5;
+}
+nav{
+  display:flex;
+  gap:8px;
+  margin-bottom:18px;
+}
+nav button{
+  flex:1;
+  background:#e5e7ed;
+  color:#333;
+}
+nav button.active{
+  background:#e9005b;
+  color:white;
+}
+.small{
+  font-size:13px;
+  color:#6b7280;
+  line-height:1.5;
+}
+footer{
+  text-align:center;
+  padding:20px;
+  color:#777;
+  font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>HANDWORD</h1>
+  <p>Comunicación sin barreras</p>
+</header>
+
+<main>
+
+<nav>
+  <button class="active" onclick="showPage('home',this)">Inicio</button>
+  <button onclick="showPage('text',this)">Texto → Signos</button>
+  <button onclick="showPage('camera',this)">Signos → Texto</button>
+</nav>
+
+<section id="home" class="panel">
+  <h2>Bienvenido a HANDWORD</h2>
+  <p>Una herramienta para facilitar la comunicación entre personas que utilizan la Lengua de Signos Española y personas que no la conocen.</p>
+
+  <button class="primary" onclick="showPage('text')">
+    Traducir texto a signos
+  </button>
+
+  <br><br>
+
+  <button class="secondary" onclick="showPage('camera')">
+    Abrir traductor con cámara
+  </button>
+
+  <p class="small">
+    Proyecto educativo de inteligencia artificial y accesibilidad.
+  </p>
+</section>
+
+<section id="text" class="panel hidden">
+  <h2>Texto → Lengua de signos</h2>
+
+  <p>Escribe una palabra o expresión:</p>
+
+  <input id="word" type="text"
+  placeholder="Ejemplo: HOLA">
+
+  <button class="primary" onclick="translateText()">
+    Buscar signo
+  </button>
+
+  <div id="result" class="result hidden"></div>
+
+  <video id="signVideo" controls playsinline
+  class="hidden"></video>
+
+  <hr style="border:0;border-top:1px solid #eee;margin:25px 0">
+
+  <h2>Añadir vídeos de signos</h2>
+
+  <p class="small">
+    Aquí puedes incorporar vídeos de LSE que tengas permiso para utilizar.
+    Escribe la palabra correspondiente y selecciona su vídeo.
+  </p>
+
+  <input id="newWord" type="text"
+  placeholder="Palabra del signo">
+
+  <input id="newVideo" type="file"
+  accept="video/*">
+
+  <button class="secondary" onclick="addSign()">
+    Añadir a la biblioteca
+  </button>
+
+  <p id="uploadMessage" class="small"></p>
+</section>
+
+<section id="camera" class="panel hidden">
+  <h2>Signos → Texto</h2>
+
+  <p>
+    Activa la cámara para preparar la detección de movimientos de las manos.
+  </p>
+
+  <button class="secondary" onclick="startCamera()">
+    Activar cámara
+  </button>
+
+  <video id="cameraVideo" autoplay muted
+  playsinline class="hidden"></video>
+
+  <button class="primary hidden" id="captureButton"
+  onclick="captureImage()">
+    Capturar imagen
+  </button>
+
+  <canvas id="snapshot" class="hidden"
+  style="width:100%;margin-top:12px;border-radius:12px">
+  </canvas>
+
+  <div class="result">
+    <strong>Estado del reconocimiento:</strong>
+    <p id="cameraStatus">
+      Cámara todavía no activada.
+    </p>
+  </div>
+
+  <p class="small">
+    Esta versión permite probar la cámara y capturar imágenes.
+    La identificación automática de signos mediante IA se incorporará
+    en una siguiente fase.
+  </p>
+</section>
+
+</main>
+
+<footer>
+HANDWORD · Proyecto STEM · Lengua de Signos Española
+</footer>
+
+<script>
+const library = {};
+
+function showPage(page,button){
+  document.querySelectorAll("main section").forEach(s=>{
+    s.classList.add("hidden");
+  });
+
+  document.getElementById(page).classList.remove("hidden");
+
+  document.querySelectorAll("nav button").forEach(b=>{
+    b.classList.remove("active");
+  });
+
+  if(button) button.classList.add("active");
+}
+
+function translateText(){
+  const word=document.getElementById("word").value
+    .trim().toUpperCase();
+
+  const result=document.getElementById("result");
+  const video=document.getElementById("signVideo");
+
+  result.classList.remove("hidden");
+  video.classList.add("hidden");
+
+  if(!word){
+    result.textContent="Escribe primero una palabra.";
+    return;
+  }
+
+  if(library[word]){
+    video.src=library[word];
+    video.classList.remove("hidden");
+    result.textContent="Vídeo encontrado para: "+word;
+  }else{
+    result.textContent=
+      "Todavía no tenemos un vídeo autorizado para «"+
+      word+"». Puedes incorporarlo a la biblioteca.";
+  }
+}
+
+function addSign(){
+  const word=document.getElementById("newWord")
+    .value.trim().toUpperCase();
+
+  const file=document.getElementById("newVideo").files[0];
+  const message=document.getElementById("uploadMessage");
+
+  if(!word || !file){
+    message.textContent=
+      "Escribe la palabra y selecciona un vídeo.";
+    return;
+  }
+
+  if(!file.type.startsWith("video/")){
+    message.textContent="Selecciona un archivo de vídeo.";
+    return;
+  }
+
+  if(library[word]){
+    URL.revokeObjectURL(library[word]);
+  }
+
+  library[word]=URL.createObjectURL(file);
+
+  message.textContent=
+    "¡Vídeo añadido! Ya puedes buscar "+word+".";
+
+  document.getElementById("newWord").value="";
+  document.getElementById("newVideo").value="";
+}
+
+async function startCamera(){
+  const video=document.getElementById("cameraVideo");
+  const status=document.getElementById("cameraStatus");
+
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user"},
+      audio:false
+    });
+
+    video.srcObject=stream;
+    video.classList.remove("hidden");
+
+    document.getElementById("captureButton")
+      .classList.remove("hidden");
+
+    status.textContent=
+      "Cámara activa. Ya puedes probar la captura de imágenes.";
+
+  }catch(error){
+    status.textContent=
+      "No se pudo activar la cámara. Comprueba los permisos de Safari.";
+  }
+}
+
+function captureImage(){
+  const video=document.getElementById("cameraVideo");
+  const canvas=document.getElementById("snapshot");
+  const context=canvas.getContext("2d");
+
+  if(!video.videoWidth){
+    document.getElementById("cameraStatus")
+      .textContent="Espera a que se active la imagen.";
+    return;
+  }
+
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+
+  context.drawImage(video,0,0);
+
+  canvas.classList.remove("hidden");
+
+  document.getElementById("cameraStatus")
+    .textContent=
+    "Imagen capturada correctamente. El reconocimiento automático todavía no está conectado.";
+}
+</script>
+
+</body>
+</html>
